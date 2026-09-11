@@ -57,14 +57,13 @@
         .precio { font-size:14px; color:#ffb347; font-weight:bold; }
         .btn { width:100%; padding:10px; border:none; border-radius:8px; background:#f5d08a; font-weight:bold; font-size:14px; cursor:pointer; }
         
-        .cart-btn { position:fixed; bottom:160px; right:15px; width:60px; height:60px; border-radius:50%; background:#ff9800; border:none; font-size:24px; color:#fff; z-index:999; box-shadow:0 4px 10px rgba(0,0,0,0.5); }
-        .whatsapp-btn { position:fixed; bottom:85px; right:15px; width:60px; height:60px; border-radius:50%; background:#25D366; display:flex; align-items:center; justify-content:center; font-size:28px; text-decoration:none; color:#fff; z-index:999; box-shadow:0 4px 10px rgba(0,0,0,0.5); }
+        .cart-btn { position:fixed; bottom:160px; right:15px; width:60px; height:60px; border-radius:50%; background:#ff9800; border:none; font-size:24px; color:#fff; z-index:999; box-shadow:0 4px 10px rgba(0,0,0,0.5); cursor:pointer; }
+        .whatsapp-btn { position:fixed; bottom:85px; right:15px; width:60px; height:60px; border-radius:50%; background:#25D366; display:flex; align-items:center; justify-content:center; font-size:28px; text-decoration:none; color:#fff; z-index:999; box-shadow:0 4px 10px rgba(0,0,0,0.5); cursor:pointer; }
         
-        #cart { position:fixed; top:0; left:-100%; width:90%; height:100%; background:#181818; transition:.3s ease; z-index:1000; overflow-y:auto; }
+        #cart { position:fixed; top:0; left:-100%; width:90%; max-width:400px; height:100%; background:#181818; transition:.3s ease; z-index:1000; overflow-y:auto; }
         #cart.active { left:0; }
         .cart-header { padding:15px; display:flex; justify-content:space-between; align-items:center; background:#000; }
         
-        /* ESTILOS PARA EL CARRITO */
         .item { display:flex; flex-direction:column; gap:8px; background:#222; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #333; }
         .item-main { display:flex; gap:10px; align-items:center; }
         .item img { width:55px; height:55px; border-radius:8px; object-fit:cover; }
@@ -82,13 +81,13 @@
 <body>
 
 <header>
-    <div class="logo-box"><img src="logo.png" class="logo"></div>
+    <div class="logo-box"><img src="logo.png" class="logo" alt="Logo"></div>
     <h1>ÁTICO</h1>
     
     <div id="opcionesEnvio" class="envio-container">
         <span style="font-size:10px; color:#f5d08a;">+ ENVÍO</span>
-        <button onclick="agregarEnvio('', 5000)">$5.000</button>
-        <button onclick="agregarEnvio('', 6000)">$6.000</button>
+        <button onclick="agregarEnvio('LOCAL', 5000)">$5.000</button>
+        <button onclick="agregarEnvio('FORÁNEO', 6000)">$6.000</button>
     </div>
 </header>
 
@@ -114,7 +113,7 @@
     
     <div class="nota-general-box">
         <label>NOTAS GENERALES DEL PEDIDO:</label>
-        <textarea id="notaGeneral" placeholder="Ej: Traer cubiertos, salsas aparte..."></textarea>
+        <textarea id="notaGeneral" placeholder=""></textarea>
     </div>
 </div>
 
@@ -243,7 +242,10 @@ function renderMenu(){
         const btn = document.createElement("div");
         btn.className = "burbuja";
         btn.textContent = cat;
-        btn.onclick = () => document.getElementById("cat-" + cat).scrollIntoView({ behavior: 'smooth' });
+        btn.onclick = () => {
+            const el = document.getElementById("cat-" + cat);
+            if(el) el.scrollIntoView({ behavior: 'smooth' });
+        };
         nav.appendChild(btn);
 
         const h = document.createElement("h2");
@@ -257,7 +259,13 @@ function renderMenu(){
         productosCategoria.forEach(p => {
             const card = document.createElement("div");
             card.className = "card";
-            card.innerHTML = `<img src="${p.img}" onerror="this.src='https://via.placeholder.com/150'"><div class="card-content"><h3>${p.nombre}</h3><div class="precio">$${p.precio.toLocaleString()}</div><button class="btn" onclick="agregar('${p.nombre}')">Añadir</button></div>`;
+            card.innerHTML = `
+                <img src="${p.img}" onerror="this.src='https://via.placeholder.com/150'">
+                <div class="card-content">
+                    <h3>${p.nombre}</h3>
+                    <div class="precio">$${p.precio.toLocaleString()}</div>
+                    <button class="btn" onclick="agregar('${p.nombre}')">Añadir</button>
+                </div>`;
             cont.appendChild(card);
         });
         menu.appendChild(cont);
@@ -266,34 +274,39 @@ function renderMenu(){
 
 function agregar(nombre) {
     const item = currentData.find(c => c.nombre === nombre);
-    carrito.push({...item, nota: ""});
-    renderCart();
+    if(item) {
+        carrito.push({...item, nota: ""});
+        renderCart();
+    }
 }
 
 function actualizarNota(index, texto) {
-    carrito[index].nota = texto;
-    calcularTotal();
+    if(carrito[index] !== undefined) {
+        carrito[index].nota = texto;
+        calcularTotal();
+    }
 }
 
 function procesarNotaYPrecio(notaTexto) {
     if (!notaTexto || notaTexto.trim() === "") return { texto: "", extra: 0 };
     
     let textoLimpio = notaTexto.trim();
-    let precioAdicion = 0;
+    let totalExtra = 0;
     
     const textoNormalizado = textoLimpio.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const adiciones = currentData.filter(c => c.categoria === "ADICIONES");
     
-    for (let adic of adiciones) {
-        const nombreAdicNormalizado = adic.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-        if (textoNormalizado.includes(nombreAdicNormalizado) || nombreAdicNormalizado.includes(textoNormalizado)) {
-            precioAdicion = adic.precio;
-            textoLimpio = `${adic.nombre} - $${adic.precio.toLocaleString()}`;
-            break;
+    // Detectar todas las adiciones contenidas en la nota
+    adiciones.forEach(adic => {
+        const nombreAdicNorm = adic.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        const palabraClave = nombreAdicNorm.replace("adicion de ", "").replace("adicion ", "").trim();
+        
+        if (textoNormalizado.includes(nombreAdicNorm) || (palabraClave.length > 2 && textoNormalizado.includes(palabraClave))) {
+            totalExtra += adic.precio;
         }
-    }
+    });
     
-    return { texto: textoLimpio, extra: precioAdicion };
+    return { texto: textoLimpio, extra: totalExtra };
 }
 
 function calcularTotal() {
@@ -313,64 +326,87 @@ function renderCart(){
     const items = document.getElementById("items");
     items.innerHTML = "";
     
-    ordenCategorias.forEach(cat => {
-        const prods = carrito.filter(p => p.categoria === cat);
-        if(prods.length > 0) {
-            items.innerHTML += `<div style="color:#f5d08a; font-weight:bold; margin-top:10px; margin-bottom:5px; font-size:12px; letter-spacing:1px;">${cat}</div>`;
-            prods.forEach(p => {
-                const index = carrito.indexOf(p);
-                items.innerHTML += `
-                    <div class="item">
-                        <div class="item-main">
-                            <img src="${p.img}" onerror="this.src='https://via.placeholder.com/150'">
-                            <div style="flex:1">
-                                <strong style="color:#fff; font-size:14px;">${p.nombre}</strong><br>
-                                <span style="color:#ffb347; font-weight:bold; font-size:13px;">$${p.precio.toLocaleString()}</span>
-                            </div>
-                            <button onclick="eliminar(${index})" style="background:none; border:none; color:#ff4444; font-size:18px; cursor:pointer;">✖</button>
-                        </div>
-                        <div class="item-nota-container">
-                            <input type="text" class="item-nota" placeholder="+ Agregar nota / adición..." value="${p.nota || ''}" oninput="actualizarNota(${index}, this.value)">
-                        </div>
-                    </div>`;
-            });
-        }
+    if(carrito.length === 0) {
+        items.innerHTML = `<div style="text-align:center; color:#888; padding:20px 0;">El carrito está vacío</div>`;
+        document.getElementById("count").textContent = "0";
+        calcularTotal();
+        return;
+    }
+
+    carrito.forEach((p, index) => {
+        const itemDiv = document.createElement("div");
+        itemDiv.className = "item";
+        
+        itemDiv.innerHTML = `
+            <div class="item-main">
+                <img src="${p.img}" onerror="this.src='https://via.placeholder.com/150'">
+                <div style="flex:1">
+                    <strong style="color:#fff; font-size:14px;">${p.nombre}</strong><br>
+                    <span style="color:#ffb347; font-weight:bold; font-size:13px;">$${p.precio.toLocaleString()}</span>
+                </div>
+                <button class="btn-eliminar" style="background:none; border:none; color:#ff4444; font-size:18px; cursor:pointer;">✖</button>
+            </div>
+            <div class="item-nota-container">
+                <input type="text" class="item-nota" placeholder="" value="${p.nota || ''}">
+            </div>
+        `;
+
+        itemDiv.querySelector('.btn-eliminar').onclick = () => eliminar(index);
+        
+        const inputNota = itemDiv.querySelector('.item-nota');
+        inputNota.oninput = (e) => actualizarNota(index, e.target.value);
+
+        items.appendChild(itemDiv);
     });
+    
     document.getElementById("count").textContent = carrito.length;
     calcularTotal();
 }
 
-function eliminar(i) { carrito.splice(i, 1); renderCart(); }
-function vaciarCarrito() { carrito = []; document.getElementById("notaGeneral").value = ""; renderCart(); }
-function toggleCart() { document.getElementById("cart").classList.toggle("active"); }
+function eliminar(i) { 
+    carrito.splice(i, 1); 
+    renderCart(); 
+}
+
+function vaciarCarrito() { 
+    carrito = []; 
+    document.getElementById("notaGeneral").value = ""; 
+    renderCart(); 
+}
+
+function toggleCart() { 
+    document.getElementById("cart").classList.toggle("active"); 
+}
 
 function enviarPedido() {
-    let msg = `PEDIDO ${modoPedido}\n\n`;
+    if(carrito.length === 0) {
+        alert("Agrega productos al carrito antes de enviar.");
+        return;
+    }
+
+    let msg = `*PEDIDO ${modoPedido}*\n\n`;
     let totalGeneral = 0;
     
-    ordenCategorias.forEach(cat => {
-        const prods = carrito.filter(p => p.categoria === cat);
-        prods.forEach(p => { 
-            msg += `• ${p.nombre} - $${p.precio.toLocaleString()}\n`;
-            totalGeneral += p.precio;
-            
-            if (p.nota && p.nota.trim() !== "") {
-                const res = procesarNotaYPrecio(p.nota);
-                msg += `   └─ Nota: ${res.texto}\n`;
-                totalGeneral += res.extra;
-            }
-            
-            // Añade un salto de línea extra entre cada comida para que se vea súper claro
+    carrito.forEach(p => { 
+        msg += `• *${p.nombre}* - $${p.precio.toLocaleString()}\n`;
+        totalGeneral += p.precio;
+        
+        if (p.nota && p.nota.trim() !== "") {
+            const res = procesarNotaYPrecio(p.nota);
+            msg += `   └─ _Nota: ${res.texto}_`;
+            if (res.extra > 0) msg += ` (+$${res.extra.toLocaleString()})`;
             msg += `\n`;
-        });
+            totalGeneral += res.extra;
+        }
+        msg += `\n`;
     });
     
     const notaGeneral = document.getElementById("notaGeneral").value.trim();
     if (notaGeneral !== "") {
-        msg += `NOTAS GENERALES:\n• ${notaGeneral}\n\n`;
+        msg += `*NOTAS GENERALES:*\n• ${notaGeneral}\n\n`;
     }
     
-    msg += ` TOTAL: $${totalGeneral.toLocaleString()}`;
+    msg += `*TOTAL: $${totalGeneral.toLocaleString()}*`;
     window.open(`https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
 }
 
