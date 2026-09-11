@@ -8,13 +8,11 @@
         * { margin:0; padding:0; box-sizing:border-box; font-family:Arial,sans-serif; }
         body { background:#0f0f0f; color:#fff; overflow-x:hidden; padding-bottom:100px; }
         
-        /* Se agregó position:relative al header para anclar los botones de envío */
         header { position:relative; background:linear-gradient(180deg,#000,#0f0f0f); text-align:center; padding:15px 10px; border-bottom:1px solid rgba(255,255,255,.08); }
         .logo-box { width:100px; height:100px; margin:auto; border-radius:20px; background:#1a1a1a; display:flex; align-items:center; justify-content:center; box-shadow:0 5px 15px rgba(0,0,0,.6); }
         .logo { width:80px; height:80px; object-fit:contain; }
         header h1 { font-size:24px; letter-spacing:4px; margin-top:8px; color:#f5d08a; font-weight:900; }
         
-        /* ESTILOS NUEVOS PARA LOS BOTONES DE ENVÍO EN LA ESQUINA */
         .envio-container { display:none; position:absolute; top:15px; right:15px; flex-direction:column; gap:5px; z-index:100; text-align:right; }
         .envio-container button { background:#1a1a1a; color:#f5d08a; border:1px solid #f5d08a; border-radius:4px; padding:5px 8px; font-size:12px; font-weight:bold; cursor:pointer; }
         .envio-container button:active { background:#f5d08a; color:#000; }
@@ -23,7 +21,6 @@
         .tab-btn { padding:10px 20px; border:1px solid #f5d08a; background:transparent; color:#f5d08a; border-radius:8px; font-weight:bold; font-size:14px; cursor:pointer; }
         .tab-btn.active { background:#f5d08a; color:#000; }
 
-        /* Estilo de burbujas fijas */
         .sticky-nav { 
             position: sticky; 
             top: 0; 
@@ -66,9 +63,19 @@
         #cart { position:fixed; top:0; left:-100%; width:90%; height:100%; background:#181818; transition:.3s ease; z-index:1000; overflow-y:auto; }
         #cart.active { left:0; }
         .cart-header { padding:15px; display:flex; justify-content:space-between; align-items:center; background:#000; }
-        .item { display:flex; gap:10px; align-items:center; background:#2a2a2a; padding:10px; border-radius:10px; margin-bottom:10px; }
-        .item img { width:60px; height:60px; border-radius:8px; object-fit:cover; }
         
+        /* ESTILOS PARA EL CARRITO */
+        .item { display:flex; flex-direction:column; gap:8px; background:#222; padding:12px; border-radius:12px; margin-bottom:12px; border:1px solid #333; }
+        .item-main { display:flex; gap:10px; align-items:center; }
+        .item img { width:55px; height:55px; border-radius:8px; object-fit:cover; }
+        .item-nota-container { position:relative; width:100%; }
+        .item-nota { width:100%; background:#141414; border:1px dashed #f5d08a; color:#fff; padding:8px 12px; border-radius:6px; font-size:12px; outline:none; transition:.2s; }
+        .item-nota:focus { border-style:solid; background:#1a1a1a; }
+        
+        .nota-general-box { padding:0 15px 25px; margin-top:10px; }
+        .nota-general-box label { color:#f5d08a; font-size:12px; font-weight:bold; letter-spacing:1px; display:block; margin-bottom:6px; }
+        .nota-general-box textarea { width:100%; height:65px; background:#141414; border:1px solid #f5d08a; color:#fff; padding:10px; border-radius:8px; font-size:12px; resize:none; outline:none; }
+
         .total-fuera { position:fixed; bottom:0; left:0; width:100%; background:#000; padding:15px; display:flex; justify-content:space-between; font-size:18px; font-weight:bold; border-top:1px solid #333; z-index:999; }
     </style>
 </head>
@@ -78,7 +85,6 @@
     <div class="logo-box"><img src="logo.png" class="logo"></div>
     <h1>ÁTICO</h1>
     
-    <!-- NUEVOS BOTONES DE ENVÍO EN LA ESQUINA SUPERIOR DERECHA -->
     <div id="opcionesEnvio" class="envio-container">
         <span style="font-size:10px; color:#f5d08a;">+ ENVÍO</span>
         <button onclick="agregarEnvio('', 5000)">$5.000</button>
@@ -101,10 +107,15 @@
 <div id="cart">
     <div class="cart-header">
         <h2>Tu Pedido</h2>
-        <button onclick="vaciarCarrito()" style="background:#ff4444; border:none; padding:8px 12px; color:#fff; border-radius:5px;">Borrar</button>
-        <button onclick="toggleCart()" style="background:none; border:none; color:#fff; font-size:20px;">✖</button>
+        <button onclick="vaciarCarrito()" style="background:#ff4444; border:none; padding:8px 12px; color:#fff; border-radius:5px; font-weight:bold; cursor:pointer;">Borrar</button>
+        <button onclick="toggleCart()" style="background:none; border:none; color:#fff; font-size:20px; cursor:pointer;">✖</button>
     </div>
     <div id="items" style="padding:15px;"></div>
+    
+    <div class="nota-general-box">
+        <label>NOTAS GENERALES DEL PEDIDO:</label>
+        <textarea id="notaGeneral" placeholder="Ej: Traer cubiertos, salsas aparte..."></textarea>
+    </div>
 </div>
 
 <div class="total-fuera">
@@ -194,7 +205,6 @@ const comidasLlevar = [
 ];
 
 let currentData = comidasAtico;
-// Se añadió "ENVÍO" al final para que el carrito lo sepa renderizar
 const ordenCategorias = ["HAMBURGUESAS","BRUNCH","COMIDA MEXICANA","PAPAS","ADICIONES","SODA","BEBIDAS", "ENVÍO"];
 
 function setMode(mode) {
@@ -203,24 +213,19 @@ function setMode(mode) {
     document.getElementById("btnAtico").classList.toggle("active", mode === "ÁTICO");
     document.getElementById("btnLlevar").classList.toggle("active", mode === "PARA LLEVAR");
     
-    // Muestra u oculta los botones de envío en la esquina
     const opcionesEnvio = document.getElementById("opcionesEnvio");
-    if (mode === "PARA LLEVAR") {
-        opcionesEnvio.style.display = "flex";
-    } else {
-        opcionesEnvio.style.display = "none";
-    }
+    opcionesEnvio.style.display = (mode === "PARA LLEVAR") ? "flex" : "none";
     
     renderMenu();
 }
 
-// Nueva función para agregar el domicilio directamente al carrito
 function agregarEnvio(tipo, precio) {
     carrito.push({
         nombre: "DOMICILIO " + tipo,
         precio: precio,
         img: "https://cdn-icons-png.flaticon.com/512/75/75784.png",
-        categoria: "ENVÍO"
+        categoria: "ENVÍO",
+        nota: ""
     });
     renderCart();
 }
@@ -232,7 +237,6 @@ function renderMenu(){
     nav.innerHTML = "";
     
     ordenCategorias.forEach(cat => {
-        // Evitamos crear secciones vacías en el menú (como ENVÍO, que no tiene productos fijos)
         const productosCategoria = currentData.filter(p => p.categoria === cat);
         if (productosCategoria.length === 0) return;
 
@@ -262,40 +266,111 @@ function renderMenu(){
 
 function agregar(nombre) {
     const item = currentData.find(c => c.nombre === nombre);
-    carrito.push(item);
+    carrito.push({...item, nota: ""});
     renderCart();
+}
+
+function actualizarNota(index, texto) {
+    carrito[index].nota = texto;
+    calcularTotal();
+}
+
+function procesarNotaYPrecio(notaTexto) {
+    if (!notaTexto || notaTexto.trim() === "") return { texto: "", extra: 0 };
+    
+    let textoLimpio = notaTexto.trim();
+    let precioAdicion = 0;
+    
+    const textoNormalizado = textoLimpio.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const adiciones = currentData.filter(c => c.categoria === "ADICIONES");
+    
+    for (let adic of adiciones) {
+        const nombreAdicNormalizado = adic.nombre.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        if (textoNormalizado.includes(nombreAdicNormalizado) || nombreAdicNormalizado.includes(textoNormalizado)) {
+            precioAdicion = adic.precio;
+            textoLimpio = `${adic.nombre} - $${adic.precio.toLocaleString()}`;
+            break;
+        }
+    }
+    
+    return { texto: textoLimpio, extra: precioAdicion };
+}
+
+function calcularTotal() {
+    let total = 0;
+    carrito.forEach(p => {
+        total += p.precio;
+        if (p.nota) {
+            const res = procesarNotaYPrecio(p.nota);
+            total += res.extra;
+        }
+    });
+    document.getElementById("totalGeneral").textContent = total.toLocaleString();
+    return total;
 }
 
 function renderCart(){
     const items = document.getElementById("items");
     items.innerHTML = "";
-    let total = 0;
+    
     ordenCategorias.forEach(cat => {
         const prods = carrito.filter(p => p.categoria === cat);
         if(prods.length > 0) {
-            items.innerHTML += `<div style="color:#f5d08a; font-weight:bold; margin-top:10px;">${cat}</div>`;
+            items.innerHTML += `<div style="color:#f5d08a; font-weight:bold; margin-top:10px; margin-bottom:5px; font-size:12px; letter-spacing:1px;">${cat}</div>`;
             prods.forEach(p => {
-                total += p.precio;
-                items.innerHTML += `<div class="item"><img src="${p.img}" onerror="this.src='https://via.placeholder.com/150'"><div style="flex:1"><strong>${p.nombre}</strong><br>$${p.precio.toLocaleString()}</div><button onclick="eliminar(${carrito.indexOf(p)})" style="background:none; border:none; color:red; font-size:20px;">✖</button></div>`;
+                const index = carrito.indexOf(p);
+                items.innerHTML += `
+                    <div class="item">
+                        <div class="item-main">
+                            <img src="${p.img}" onerror="this.src='https://via.placeholder.com/150'">
+                            <div style="flex:1">
+                                <strong style="color:#fff; font-size:14px;">${p.nombre}</strong><br>
+                                <span style="color:#ffb347; font-weight:bold; font-size:13px;">$${p.precio.toLocaleString()}</span>
+                            </div>
+                            <button onclick="eliminar(${index})" style="background:none; border:none; color:#ff4444; font-size:18px; cursor:pointer;">✖</button>
+                        </div>
+                        <div class="item-nota-container">
+                            <input type="text" class="item-nota" placeholder="+ Agregar nota / adición..." value="${p.nota || ''}" oninput="actualizarNota(${index}, this.value)">
+                        </div>
+                    </div>`;
             });
         }
     });
     document.getElementById("count").textContent = carrito.length;
-    document.getElementById("totalGeneral").textContent = total.toLocaleString();
+    calcularTotal();
 }
 
 function eliminar(i) { carrito.splice(i, 1); renderCart(); }
-function vaciarCarrito() { carrito = []; renderCart(); }
+function vaciarCarrito() { carrito = []; document.getElementById("notaGeneral").value = ""; renderCart(); }
 function toggleCart() { document.getElementById("cart").classList.toggle("active"); }
 
 function enviarPedido() {
     let msg = `PEDIDO ${modoPedido}\n\n`;
-    let total = 0;
+    let totalGeneral = 0;
+    
     ordenCategorias.forEach(cat => {
         const prods = carrito.filter(p => p.categoria === cat);
-        prods.forEach(p => { msg += `• ${p.nombre} - $${p.precio.toLocaleString()}\n`; total += p.precio; });
+        prods.forEach(p => { 
+            msg += `• ${p.nombre} - $${p.precio.toLocaleString()}\n`;
+            totalGeneral += p.precio;
+            
+            if (p.nota && p.nota.trim() !== "") {
+                const res = procesarNotaYPrecio(p.nota);
+                msg += `   └─ Nota: ${res.texto}\n`;
+                totalGeneral += res.extra;
+            }
+            
+            // Añade un salto de línea extra entre cada comida para que se vea súper claro
+            msg += `\n`;
+        });
     });
-    msg += `\n TOTAL: $${total.toLocaleString()}`;
+    
+    const notaGeneral = document.getElementById("notaGeneral").value.trim();
+    if (notaGeneral !== "") {
+        msg += `NOTAS GENERALES:\n• ${notaGeneral}\n\n`;
+    }
+    
+    msg += ` TOTAL: $${totalGeneral.toLocaleString()}`;
     window.open(`https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(msg)}`, "_blank");
 }
 
@@ -304,4 +379,3 @@ renderCart();
 </script>
 </body>
 </html>
-
